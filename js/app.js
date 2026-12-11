@@ -3,7 +3,7 @@
 // 기록은 이 기기 브라우저(localStorage)에만 — 참가자가 ‘결과 파일 저장’을 눌러야 파일로 나감. 서버 전송 없음.
 'use strict';
 
-const APP_VERSION = '1.0.0 (2026-12-09)';
+const APP_VERSION = '1.0.1 (2026-12-11)';   // 1.0.1: loading 중 쉬기/음소거/멈춤 RNG 누락 방지 · 이어하기 예시(ephemeralReplay) 기술실패 격리 · 화살표 키(←/→) 지원
 const APP_FILES = ['index.html', 'style.css', 'js/rng.js', 'js/protocol.js', 'js/staircase.js', 'js/analysis.js', 'js/bank.js', 'js/app.js'];
 const FORMAT = 'ci-stripes-public';
 const FORMAT_VERSION = 1;
@@ -1500,7 +1500,7 @@ function emergencyMute(via = 'button') {
       logEv('short-rest-end', { kind: C.kind, durS: +((performance.now() - C.restStartPt) / 1000).toFixed(1), endedBy: 'safety-mute' });
       C.restStartPt = null;
     }
-    if ((phase === 'playing' || phase === 'awaiting') && C.pend && !C.pend.recorded) {
+    if ((phase === 'loading' || phase === 'playing' || phase === 'awaiting') && C.pend && !C.pend.recorded) {
       recordAbandonedPending(C, 'safety-mute');
     }
     keepStop(); keepMuted = true;
@@ -1514,7 +1514,7 @@ function takeShortRest() {
   if (!C || !$('#pgTest').classList.contains('on') || C.phase === 'suspended') return;
   const phase = C.phase || null;
   stopAll();
-  if ((phase === 'playing' || phase === 'awaiting') && C.pend && !C.pend.recorded) {
+  if ((phase === 'loading' || phase === 'playing' || phase === 'awaiting') && C.pend && !C.pend.recorded) {
     recordAbandonedPending(C, 'short-rest');
     logEv('trial-void', { kind: C.kind, why: 'short-rest', trialId: C.pend.id, ticks: C.pend.ticks });
     C.replays++;
@@ -1970,7 +1970,7 @@ document.addEventListener('keydown', e => {
   if (isTyping(e.target) || e.repeat) return;
   if ($('#pgTest').classList.contains('on') && S?.cur) {
     const k = String(e.key || '').toLowerCase();
-    const map = { '1': 'A', 'a': 'A', '3': 'B', 'b': 'B', '0': '0' };
+    const map = { '1': 'A', 'a': 'A', 'arrowleft': 'A', '3': 'B', 'b': 'B', 'arrowright': 'B', '0': '0' };
     if (!(k in map)) return;
     e.preventDefault();
     if (!awaiting) { notTaken(map[k], 'key'); return; }
@@ -2026,6 +2026,11 @@ window.addEventListener('beforeunload', e => { flushSave(); if (S && !S.session.
 
 function finishRun() {
   const C = S?.cur; if (!C) return;
+  if (C.ephemeralReplay) {
+    clearCurTimers(C); stopAll(); awaiting = null; S.cur = null; S.token = null;
+    showBreak('resume', { done: S.idx, total: S.plan.length, left: S.plan.length - S.idx });
+    return;
+  }
   const endPt = performance.now();
   const run = {
     id: C.id,
@@ -2214,7 +2219,7 @@ $('#stopBtn').onclick = () => {
     logEv('short-rest-end', { kind: C.kind, durS: +((performance.now() - C.restStartPt) / 1000).toFixed(1), endedBy: 'stop-button' });
     C.restStartPt = null;
   }
-  if ((phase === 'playing' || phase === 'awaiting') && C.pend && !C.pend.recorded) {
+  if ((phase === 'loading' || phase === 'playing' || phase === 'awaiting') && C.pend && !C.pend.recorded) {
     recordAbandonedPending(C, 'stop-button');
   }
   logEv('run-abandoned', {
@@ -3321,7 +3326,7 @@ const UI_TEXT = {
       onsetBack: '소리 맞추기로', onsetAgain: '점검 다시 하기', onsetStart: '연습 시작하기',
       muteNowBtn: '소리 끄기', restBtn: '잠깐 쉬기', stopBtn: '잠시 멈춤', dunno: '모르겠음', resumeAudioBtn: '소리 다시 재생',
       ivSubA: '첫 번째', ivSubX: '기준 소리', ivSubB: '세 번째',
-      keysHint: '키보드: 1(첫 번째) · 3(세 번째), 모르겠음은 0 (A · B도 가능)',
+      keysHint: '키보드: 1(첫 번째) · 3(세 번째), 모르겠음은 0 (A · B, ← · → 가능)',
       tGuide: '가운데(2번)는 늘 기준 소리(내려가는 소리)입니다. 첫 번째(1)와 세 번째(3) 중 위로 올라가거나 다르게 느껴지는 쪽을 선택해 주세요. 둘이 완전히 똑같이 들릴 때만 ‘모르겠음’을 눌러 주세요.',
       tRestGuide: '집중하느라 머리가 아프거나 피곤하면 무리하지 마세요. 위 ‘잠깐 쉬기’로 진행을 유지한 채 잠시 숨을 돌리거나, 이 단계가 끝난 뒤 쉬는 화면에서 ‘저장하고 나중에 이어하기’를 눌러 내일 이어서 하셔도 정확도는 같습니다.',
       onTitle: '소리 점검 1 / 2', bEnd: '여기까지만 하기', bSaveLater: '저장하고 나중에 이어하기', bPractice: '예시 다시 듣기', bNext: '다음', endTitle: '수고하셨습니다',
@@ -3396,7 +3401,7 @@ const UI_TEXT = {
       onsetBack: 'Back to volume', onsetAgain: 'Check again', onsetStart: 'Start practice',
       muteNowBtn: 'Mute now', restBtn: 'Short rest', stopBtn: 'Pause', dunno: 'Not sure', resumeAudioBtn: 'Resume sound',
       ivSubA: 'First (A)', ivSubX: 'Ref (X)', ivSubB: 'Third (B)',
-      keysHint: 'Keyboard: 1 (First) · 3 (Third), Not sure: 0 (A / B also work)',
+      keysHint: 'Keyboard: 1 (First) · 3 (Third), Not sure: 0 (A / B, ← / → also work)',
       tGuide: 'The middle sound (#2) is always the downward reference. Pick #1 or #3—whichever glides upward or sounds different. Only press “Not sure” when #1 and #3 feel completely identical.',
       tRestGuide: 'If you feel tired or get a headache from concentrating, please do not push yourself. Use “Short rest” above to pause without losing progress, or tap “Save & resume later” on the break screen.',
       onTitle: 'Sound check 1 / 2', bEnd: 'Finish here', bSaveLater: 'Save & resume later', bPractice: 'Replay examples', bNext: 'Next', endTitle: 'All done! Thank you',

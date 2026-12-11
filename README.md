@@ -157,15 +157,15 @@ ISO 14971 위험관리 관점(설계상 안전 → 방호 수단 → 안전 정�
 ### Lean 4 버전 및 6단계 전수 검산 결과
 
 - **Lean 4**: `leanprover/lean4:v4.36.0` ([`tools/lean/lean-toolchain`](tools/lean/lean-toolchain), 외부 Mathlib 의존성 없는 순수 코어 빌드)
-- **최근 6단계 전수 검산 결과 (`2026-12-09`, 앱 `1.0.0`, `build 9bcae54629b4`, 총 `19.8 s` — 전체 통과)**:
+- **최근 6단계 전수 검산 결과 (`2026-12-11`, 앱 `1.0.1`, `build 68461c393fc1`, 총 `23.4 s` — 전체 통과)**:
 
 | 단계 | 항목 | 결과 | 소요 | 핵심 수치 |
 |---:|---|---|---:|---|
 | 1 | 계단 · 훈련 · 난수 · 음원 JS = 파이썬 | 통과 | 0.5 s | RNG 25 · TrialPlan 500 · 계단 260 · 훈련 104 · 이항통계 84 (최대 차 `6.55e-15`) · 음원 **3,802/3,802 SHA-256 일치** |
-| 2 | 화면 · 보안 · 다국어 점검 (`app_check.js`) | 통과 | 13.9 s | **81 / 81 통과** (훈련·고정검사·계단·저장/이어하기·`Esc` 긴급정지·CSP/XSS/인라인스타일·개인정보·KO/EN·뷰어·CSV/HTML) |
-| 3 | 결과 파일 독립 재현 (`verify_result.py` · `verify_result_check.py`) | 통과 | 0.5 s | 회기 3개 · 측정 7/7 · 재생 음원 SHA-256 507/507 일치 · 검산기 변조 탐지 **9 / 9 통과** |
-| 4 | Lean 4 처음부터 재빌드 (`lake build`) | 통과 | 3.6 s | `24 jobs` 완료 · `warning` · `error` · `sorry` 0건 |
-| 5 | Lean 공리 감사 (`MyAudit.lean`) | 통과 | 1.1 s | `consts=752` · `theorems=219` · `axiomDecls=0` · `UNION {Classical.choice, Quot.sound, propext}` · **`NONSTANDARD 0`** |
+| 2 | 화면 · 보안 · 다국어 점검 (`app_check.js`) | 통과 | 14.0 s | **85 / 85 통과** (훈련·고정검사·계단·저장/이어하기·`loading` 중단 RNG 보존·`ephemeralReplay` 격리·화살표 키·`Esc` 긴급정지·CSP/XSS·KO/EN·뷰어·CSV/HTML) |
+| 3 | 결과 파일 독립 재현 (`verify_result.py` · `verify_result_check.py`) | 통과 | 0.5 s | 회기 3개 · 측정 7/7 · 재생 음원 SHA-256 일치 · 검산기 변조 탐지 **9 / 9 통과** |
+| 4 | Lean 4 처음부터 재빌드 (`lake build`) | 통과 | 4.9 s | `24 jobs` 완료 · `warning` · `error` · `sorry` 0건 |
+| 5 | Lean 공리 감사 (`MyAudit.lean`) | 통과 | 3.4 s | `consts=752` · `theorems=219` · `axiomDecls=0` · `UNION {Classical.choice, Quot.sound, propext}` · **`NONSTANDARD 0`** |
 | 6 | JS ↔ Lean 줄 단위 대조 | 통과 | 0.1 s | `RNG 50/50` · `DRAW 60/60` · `STAIR 188/188` · `GATE 84/84` · `BINOM 46/46` (`3.55e-15`) · 변조 감지 **5 / 5** |
 
 - 상세 Lean 증명 보고서: [tools/lean/검증_결과.md](tools/lean/검증_결과.md) · 원본 통과 기록: [검증_통과.json](검증_통과.json)
@@ -205,7 +205,7 @@ python3 -I -X utf8 tools/run_checks.py
 
 연구에 쓰셨다면 저장소 오른쪽의 **Cite this repository** 단추나 [CITATION.cff](CITATION.cff)의 정보로 인용해 주세요.
 
-> mi-rae-lab. (2026). *STRIPES Test for Cochlear Implant Users: a browser-based Spectro-Temporal Ripple test* (Version 1.0.0) [Computer software]. https://github.com/mi-rae-lab/ci-stripes-test
+> mi-rae-lab. (2026). *STRIPES Test for Cochlear Implant Users: a browser-based Spectro-Temporal Ripple test* (Version 1.0.1) [Computer software]. https://github.com/mi-rae-lab/ci-stripes-test
 
 ## 참고 문헌
 

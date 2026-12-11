@@ -120,15 +120,15 @@ Full technical documentation is in [Methods](방법.en.md).
 ## Verification
 
 - **Lean 4**: `leanprover/lean4:v4.36.0` ([`tools/lean/lean-toolchain`](tools/lean/lean-toolchain), standalone core Lean 4 with zero external dependencies)
-- **Latest 6-step full verification (`2026-12-09`, app `1.0.0`, `build 9bcae54629b4`, total `19.8 s` — ALL PASS)**:
+- **Latest 6-step full verification (`2026-12-11`, app `1.0.1`, `build 68461c393fc1`, total `23.4 s` — ALL PASS)**:
 
 | Step | Check | Status | Time | Summary |
 |---:|---|---|---:|---|
 | 1 | JS vs. Python + Audio Bank SHA-256 (`cross_check.py`) | PASS | 0.5 s | 25 RNG seeds · 500 TrialPlan draws · 260 staircases · 104 gates · 84 binomial CIs (max diff `6.55e-15`) · **3,802/3,802 MP3/WAV SHA-256 match** |
-| 2 | UI, security & i18n check (`app_check.js`) | PASS | 13.9 s | **81 / 81 pass** (training, 30-trial fallback, adaptive runs, save/resume, `Esc` mute, CSP/XSS/inline-style guard, privacy, KO/EN, viewer, CSV/HTML) |
-| 3 | Independent JSON replay (`verify_result.py` · `verify_result_check.py`) | PASS | 0.5 s | 3 sessions · 7/7 runs · 507/507 played audio SHA-256 match · **9 / 9 tamper/edge self-checks pass** |
-| 4 | Lean 4 clean rebuild (`lake build`) | PASS | 3.6 s | `24 jobs` succeeded · 0 warnings / errors / `sorry` |
-| 5 | Lean axiom audit (`MyAudit.lean`) | PASS | 1.1 s | `consts=752` · `theorems=219` · `axiomDecls=0` · `UNION {Classical.choice, Quot.sound, propext}` · **`NONSTANDARD 0`** |
+| 2 | UI, security & i18n check (`app_check.js`) | PASS | 14.0 s | **85 / 85 pass** (training, 30-trial fallback, adaptive runs, save/resume, `loading`-phase RNG preservation, `ephemeralReplay` guard, arrow keys, `Esc` mute, CSP/XSS, KO/EN, viewer, CSV/HTML) |
+| 3 | Independent JSON replay (`verify_result.py` · `verify_result_check.py`) | PASS | 0.5 s | 3 sessions · 7/7 runs · all played audio SHA-256 verified · **9 / 9 tamper/edge self-checks pass** |
+| 4 | Lean 4 clean rebuild (`lake build`) | PASS | 4.9 s | `24 jobs` succeeded · 0 warnings / errors / `sorry` |
+| 5 | Lean axiom audit (`MyAudit.lean`) | PASS | 3.4 s | `consts=752` · `theorems=219` · `axiomDecls=0` · `UNION {Classical.choice, Quot.sound, propext}` · **`NONSTANDARD 0`** |
 | 6 | JS ↔ Lean line-by-line cross-check | PASS | 0.1 s | `RNG 50/50` · `DRAW 60/60` · `STAIR 188/188` · `GATE 84/84` · `BINOM 46/46` (`3.55e-15`) · **5 / 5 tamper detection** |
 
 - Detailed Lean report: [tools/lean/검증_결과.md](tools/lean/검증_결과.md) · Machine-readable pass record: [검증_통과.json](검증_통과.json)
@@ -146,7 +146,7 @@ python3 -I -X utf8 tools/run_checks.py
 
 ## How to cite
 
-> mi-rae-lab. (2026). *STRIPES Test for Cochlear Implant Users: a browser-based Spectro-Temporal Ripple test* (Version 1.0.0) [Computer software]. https://github.com/mi-rae-lab/ci-stripes-test
+> mi-rae-lab. (2026). *STRIPES Test for Cochlear Implant Users: a browser-based Spectro-Temporal Ripple test* (Version 1.0.1) [Computer software]. https://github.com/mi-rae-lab/ci-stripes-test
 
 ## References
 

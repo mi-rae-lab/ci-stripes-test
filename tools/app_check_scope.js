@@ -246,9 +246,30 @@ globalThis.__scope = (async () => {
   $('#homeResumeList').querySelector('[data-resume]').click();
   await waitFor(() => $('#pgBreak').classList.contains('on') && LAST_BREAK?.kind === 'resume', 6000);
   ok('이어하기 → 저장된 silence_loop 유지 신호 복원 + 48 kHz 세션 재개', keepMode === 'silence_loop' && S?.session?.events.some(e => e.type === 'session-resume'));
+
+  // 11a. v1.0.1 회귀: 이어하기 예시 다시 듣기(ephemeralReplay) 중 기술적 실패 10회 → 본 회기 오염/종료 없이 resume 복귀
+  {
+    const idxBefore = S.idx, runsBefore = S.session.runs.length;
+    $('#bPractice').click();
+    await waitFor(() => S?.cur?.ephemeralReplay === true && awaiting && S?.cur?.phase === 'awaiting', 6000);
+    S.cur.state = { ...S.cur.state, status: 'technical_failure', technicalCount: 10 };
+    finishRun();
+    ok('v1.0.1 회귀: ephemeralReplay 기술적 실패 시 본 runs/idx 유지 · resume 화면 복귀',
+      S && S.cur === null && S.idx === idxBefore && S.session.runs.length === runsBefore && !S.session.end && $('#pgBreak').classList.contains('on') && LAST_BREAK?.kind === 'resume');
+  }
+
   $('#bNext').click();
   await waitFor(() => awaiting && S?.cur?.phase === 'awaiting', 6000);
-  await answerTrial(true);
+  // 11b. v1.0.1 회귀: 화살표 키(ArrowLeft=A, ArrowRight=B) 응답
+  H.key('ArrowLeft');
+  await waitFor(() => S?.cur?.trials?.length === 1, 3000);
+  const tArrowL = S.cur.trials[0];
+  ok('v1.0.1 회귀: ArrowLeft 키 → A 응답 기록', tArrowL?.response === 'A' && tArrowL?.inp === 'key');
+  await waitFor(() => awaiting && S?.cur?.phase === 'awaiting', 6000);
+  H.key('ArrowRight');
+  await waitFor(() => S?.cur?.trials?.length === 2, 3000);
+  const tArrowR = S.cur.trials[1];
+  ok('v1.0.1 회귀: ArrowRight 키 → B 응답 기록', tArrowR?.response === 'B' && tArrowR?.inp === 'key');
   await waitFor(() => awaiting && S?.cur?.phase === 'awaiting', 6000);
   // 잠시 멈춤 → 취소 후 확정(run-abandoned)
   H.confirmAnswer = false;
@@ -257,11 +278,22 @@ globalThis.__scope = (async () => {
   H.confirmAnswer = true;
   $('#stopBtn').click();
   ok('잠시 멈춤 확정 → run-abandoned 기록 · 쉬기 화면', $('#pgBreak').classList.contains('on') && S.session.events.some(e => e.type === 'run-abandoned'));
-  // 다시 시작해 1차 마치고 여기까지만 하기
+  // 11c. v1.0.1 회귀: loading 단계 중 잠깐 쉬기 · 소리 끄기 시 abandoned RNG 기록 보존 → audit 통과
   $('#bNext').click();
-  await waitFor(() => S?.cur?.kind === 'adaptive', 4000);
+  const wasLoading1 = S?.cur?.phase === 'loading' && S.cur.pend && !S.cur.pend.recorded;
+  $('#restBtn').click();
+  const abAfterRest = S?.cur?.abandoned?.length === 1 && S.cur.abandoned[0].why === 'short-rest';
+  $('#resumeAudioBtn').click();
+  await waitFor(() => S?.cur?.phase === 'loading' || S?.cur?.phase === 'playing', 4000);
+  const wasLoadingOrPlay = S?.cur?.phase === 'loading' || S?.cur?.phase === 'playing';
+  $('#muteNowBtn').click();
+  const abAfterMute = S?.cur?.abandoned?.length === 2 && S.cur.abandoned[1].why === 'safety-mute';
+  ok('v1.0.1 회귀: loading 중 잠깐 쉬기 · 소리 끄기 → abandoned RNG 2건 누락 없이 기록', wasLoading1 && abAfterRest && wasLoadingOrPlay && abAfterMute);
+  $('#resumeAudioBtn').click();
+  await waitFor(() => S?.cur?.kind === 'adaptive' && awaiting, 6000);
   await finishAdaptiveTarget(3.0);
-  ok('이어하기 후 본 1차 완료 → 다음 쉬기 화면', $('#pgBreak').classList.contains('on'));
+  const lastResRun = S.session.runs[S.session.runs.length - 1];
+  ok('v1.0.1 회귀: loading 중단 포함 본 측정 완료 → audit 통과(RNG 체인 일치)', $('#pgBreak').classList.contains('on') && lastResRun?.audit?.ok === true && lastResRun?.abandoned?.length >= 2);
   $('#bEnd').click();
   ok('여기까지만 하기 → 결과 화면', $('#pgEnd').classList.contains('on'));
   $('#saveFile').click();

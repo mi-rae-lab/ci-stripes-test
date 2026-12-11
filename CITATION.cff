@@ -15,8 +15,8 @@ abstract: >-
   and formally verified in Lean 4. Not a medical device.
 authors:
   - name: "mi-rae-lab"
-version: "1.0.0"
-date-released: "2026-12-09"
+version: "1.0.1"
+date-released: "2026-12-11"
 license: MIT
 repository-code: "https://github.com/mi-rae-lab/ci-stripes-test"
 url: "https://mi-rae-lab.github.io/ci-stripes-test/"
