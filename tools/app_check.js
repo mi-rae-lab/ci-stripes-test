@@ -258,6 +258,10 @@ class FSource extends FNode {
   start(t = 0) {
     const e = { ev: 'start', id: this.id, t, dur: this.buffer ? this.buffer.length / this.buffer.sampleRate : null, fs: this.buffer?.sampleRate ?? null, loop: !!this.loop, at: this.ctx.currentTime };
     audioLog.push(e);
+    if (!this.loop && H.onAudioPlay) {
+      const fn = H.onAudioPlay; H.onAudioPlay = null;
+      queueMicrotask(() => fn(e));
+    }
   }
   stop(t = 0) { audioLog.push({ ev: 'stop', id: this.id, t }); }
 }
@@ -330,7 +334,7 @@ URL.revokeObjectURL = () => { };
 globalThis.addEventListener('unhandledrejection', e => { rejections.push(String(e.reason?.stack || e.reason)); e.preventDefault(); });
 
 const H = {
-  ok, K, confirmAnswer: true, forceSilent: false, forceSampleRate: null, clockRateFactor: 1,
+  ok, K, confirmAnswer: true, forceSilent: false, forceSampleRate: null, clockRateFactor: 1, onAudioPlay: null,
   dialogs, downloads, calls, audioLog, oscLog, ctxs, clip, wins, store, rejections,
   realSetTimeout: realST, realNow, vnow,
   passRecord: null, override: {}, cached: {},

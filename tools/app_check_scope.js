@@ -135,16 +135,23 @@ globalThis.__scope = (async () => {
   }
   await waitFor(() => $('#pgBreak').classList.contains('on') && LAST_BREAK?.kind === 'gate-passed', 6000);
   ok('통과 검사 CWCCC(4/5) 통과 → 쉬기 화면(gate-passed)', LAST_BREAK?.kind === 'gate-passed' && Analysis.gatePassed(S.session.runs[0]));
-  $('#bNext').click();
-
   // 본 1차: 정밀 패턴으로 역치 ~ 2.0 D 유도 + 특수 사건들(이른 키 · 잠깐 쉬기 · 소리 끄기 Esc · 화면 가려짐 · 모르겠음) 모두 검증!
+  // (a) 재생 중 이른 키 입력 + 화면 가려짐 → hidden_during_playback 무효 시행 확인 (마이크로태스크 훅으로 CPU 속도 무관 100% 결정적 검증)
+  let earlyOk = false, hidOk = false;
+  const playInterruptDone = new Promise(res => {
+    H.onAudioPlay = () => {
+      H.key('1');
+      earlyOk = (S.cur?.pend?.earlyInputs?.length || 0) >= 1;
+      H.visibility(true);
+      hidOk = !!(S.cur?.trials.some(t => !t.valid && t.invalidReason === 'hidden_during_playback') && S.cur.state.densityTicks === 11);
+      res();
+    };
+  });
+  $('#bNext').click();
   await waitFor(() => S?.cur?.kind === 'adaptive', 4000);
-  // (a) 재생 중 이른 키 입력 + 화면 가려짐 → hidden_during_playback 무효 시행 확인
-  await waitFor(() => S?.cur?.phase === 'playing', 4000);
-  H.key('1');
-  ok('재생 중 이른 키 → earlyInputs 기록', (S.cur.pend?.earlyInputs?.length || 0) >= 1);
-  H.visibility(true);
-  ok('재생 중 화면 가려짐 → hidden_during_playback 무효 시행(INVALID_NO_CHANGE)', S.cur.trials.some(t => !t.valid && t.invalidReason === 'hidden_during_playback') && S.cur.state.densityTicks === 11);
+  await playInterruptDone;
+  ok('재생 중 이른 키 → earlyInputs 기록', earlyOk);
+  ok('재생 중 화면 가려짐 → hidden_during_playback 무효 시행(INVALID_NO_CHANGE)', hidOk);
   H.visibility(false);
   await waitFor(() => awaiting && S?.cur?.phase === 'awaiting', 6000);
   ok('화면 복귀 후 같은 밀도(1.1)로 대체 시행 연결', S.cur.pend.ticks === 11 && !!S.cur.pend.replacesTrialId);
@@ -283,12 +290,18 @@ globalThis.__scope = (async () => {
   const wasLoading1 = S?.cur?.phase === 'loading' && S.cur.pend && !S.cur.pend.recorded;
   $('#restBtn').click();
   const abAfterRest = S?.cur?.abandoned?.length === 1 && S.cur.abandoned[0].why === 'short-rest';
+  let wasLoadingOrPlay = false, abAfterMute = false;
+  const muteDone = new Promise(res => {
+    H.onAudioPlay = () => {
+      wasLoadingOrPlay = S?.cur?.phase === 'playing';
+      $('#muteNowBtn').click();
+      abAfterMute = S?.cur?.abandoned?.length === 2 && S.cur.abandoned[1].why === 'safety-mute';
+      res();
+    };
+  });
   $('#resumeAudioBtn').click();
-  await waitFor(() => S?.cur?.phase === 'loading' || S?.cur?.phase === 'playing', 4000);
-  const wasLoadingOrPlay = S?.cur?.phase === 'loading' || S?.cur?.phase === 'playing';
-  $('#muteNowBtn').click();
-  const abAfterMute = S?.cur?.abandoned?.length === 2 && S.cur.abandoned[1].why === 'safety-mute';
-  ok('v1.0.1 회귀: loading 중 잠깐 쉬기 · 소리 끄기 → abandoned RNG 2건 누락 없이 기록', wasLoading1 && abAfterRest && wasLoadingOrPlay && abAfterMute);
+  await muteDone;
+  ok('v1.0.1 회귀: loading 중 잠깐 쉬기 · 재생 중 소리 끄기 → abandoned RNG 2건 누락 없이 기록', wasLoading1 && abAfterRest && wasLoadingOrPlay && abAfterMute);
   $('#resumeAudioBtn').click();
   await waitFor(() => S?.cur?.kind === 'adaptive' && awaiting, 6000);
   await finishAdaptiveTarget(3.0);
