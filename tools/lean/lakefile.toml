@@ -1,0 +1,10 @@
+name = "stripes_lean"
+version = "0.1.0"
+defaultTargets = ["STRIPES", "crosscheck"]
+
+[[lean_lib]]
+name = "STRIPES"
+
+[[lean_exe]]
+name = "crosscheck"
+root = "CrossCheck"

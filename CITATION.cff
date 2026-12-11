@@ -1,0 +1,34 @@
+cff-version: 1.2.0
+message: "If you use this software in your research, please cite it as below."
+type: software
+title: "STRIPES Test for Cochlear Implant Users: a browser-based Spectro-Temporal Ripple test"
+abstract: >-
+  Free, open-source, browser-based STRIPES (Spectro-Temporal Ripple for
+  Investigating Processor EffectivenesS) listening test for cochlear implant
+  users. Uses the frozen MIT-licensed webSTRIPES stimulus bank (D 1.1–20.0,
+  3-interval 2-alternative forced choice A–X–B, 2-up 1-down adaptive staircase,
+  8 reversals, last 4 averaged) presented acoustically through the listener's
+  everyday sound processor. Runs entirely in the browser with no installation,
+  no server, and no data collection; participants export their own result file
+  and specialist reference report. Core RNG, staircase, training gate, and
+  analysis logic are cross-checked against an independent Python implementation
+  and formally verified in Lean 4. Not a medical device.
+authors:
+  - name: "mi-rae-lab"
+version: "1.0.0"
+date-released: "2026-12-09"
+license: MIT
+repository-code: "https://github.com/mi-rae-lab/ci-stripes-test"
+url: "https://mi-rae-lab.github.io/ci-stripes-test/"
+keywords:
+  - cochlear implant
+  - STRIPES
+  - spectro-temporal ripple
+  - spectral resolution
+  - temporal resolution
+  - psychoacoustics
+  - psychophysics
+  - audiology
+  - hearing research
+  - remote testing
+  - web audio

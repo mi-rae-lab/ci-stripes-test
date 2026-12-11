@@ -1,0 +1,95 @@
+{
+ "last": {
+  "at": "2026-12-09T22:41:29+09:00",
+  "ok": true,
+  "seconds": 19.8,
+  "buildSha256": "9bcae54629b42156af7b73d7a831f6251f2004e111895f3fea2b62134f978e08",
+  "buildSame": true,
+  "files": {
+   "index.html": "a155bc51312fbc0ee37ea4ae1394fb86f5d8a67e1c621da72ac16be8faa0a0a3",
+   "style.css": "50a646a8ef81f880ea01f9cfcb3c528ebb52e7cb459abd9b7b4d48f30b43506b",
+   "js/rng.js": "e71803a33b1a6d8310a85aa431775de74048f8fd2600377fbfa98246529e0c5c",
+   "js/protocol.js": "7a73f70524eb1f82692fa2173d412384195673f04653e62f93cfd7a858058f4c",
+   "js/staircase.js": "32aebb1cae46164df1a89266278b9d97c50a8c04ebc055ffa0415d85e1b293e6",
+   "js/analysis.js": "efce82182b8f71e7792492cfd3267a09e4604afa2220e3497bc28d75904f8872",
+   "js/bank.js": "7768a175d9540c312a70bc43237db82e9add05df932ceb967f63ab9979585b87",
+   "js/app.js": "6ae3a8123aee9599da309cf9c150a7df46b97aca6de8ae298d923e6712fe3a9d"
+  },
+  "tools": {
+   "tools/app_check.js": "db9eef91a5bc2637f17da964ff3d5f14636eb0b7e0002bf3cca3a2f36f582f55",
+   "tools/app_check_scope.js": "9ea11f9ad360ebd2514d9af7452f2755d0f6d33b15d2a49537f03c2461ef14a3",
+   "tools/cross_check.js": "47213819ab75bab83fd0584dc08aa7c8f39d952f615870fb3f81ff493224c872",
+   "tools/cross_check.py": "d81d84b2f59e9f5cff1a383a374b9afbcd9cd6da8d3de02b43c340d3defacb02",
+   "tools/run_checks.py": "0527acbf52df74eca6ab8fb046eaba23f6c6c369fb65c0f2bf0d2ea758e16dac",
+   "tools/stripes_ref.py": "39e3fd2f68564d1943b4a21905a98d9d5bda35f15b1308a951766a49c95e933f",
+   "tools/verify_result.py": "81d2606e3ef3d69b83283de8011106d9c1b41f29a55859db9cb1f87f51b11020",
+   "tools/verify_result_check.py": "e3a99190cfab6bb146a72952c954892b84ba5ae36020bf5a4db1f01a0b11ee70",
+   "tools/lean/CrossCheck.lean": "7e77708041df5425ce0770e7eac0b61ebb1a8f1aeeaef6c7f21f01b3349a3e69",
+   "tools/lean/MyAudit.lean": "0924fd8cfbeee2fa592364c521298d510f7dc8cf79f6306fcdcf28b8992f1ae8",
+   "tools/lean/README.txt": "a62f7cf72715fc193ee5bc5f639e8e49d313a5c84f85d490627b6b2817719528",
+   "tools/lean/STRIPES.lean": "f4205219ff95e33a9bbf939de917a3fe85483a7e83887e8870f3cf821629d1d3",
+   "tools/lean/cross_check.js": "a73c32f19f03a82599aac33d460e6766b1c933c32de39f3ff42cedc0f6e44891",
+   "tools/lean/lake-manifest.json": "c80be94e965a41634f0fd8942118e0700ed86b88f2d346fa71a68f9b2c5763a9",
+   "tools/lean/lakefile.toml": "583401906d01b2ee6997af15ed6ff42843d07cc6ffd372b8320cd9b20755cd98",
+   "tools/lean/lean-toolchain": "582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a",
+   "tools/lean/STRIPES/Binomial.lean": "2a55cba6418d43ea14f0bc6983be5719914f80d9e32c18b2297125aba8df40ff",
+   "tools/lean/STRIPES/Gate.lean": "83acfd0efa3e4e7d9505e0926b4150b7e087bae0f74394c16c5e9071244fc184",
+   "tools/lean/STRIPES/Rng.lean": "e6177aee47eb7c1b413c3018b7485903623210938f8b49f29ef3bffa8f3048b0",
+   "tools/lean/STRIPES/Staircase.lean": "6de0bf9b3f12792dfbda0d88f80f78d13a1ff9482e5aba819e9cba4a9b3ba40d",
+   "tools/lean/STRIPES/TrialPlan.lean": "dd34d84b664f2143064feebec494f3daeb2da030d2590db7ee6e3cd0e7675262"
+  },
+  "steps": [
+   {
+    "no": 1,
+    "name": "계단 · 훈련 · 난수 · 음원 JS = 파이썬 (tools/cross_check.py)",
+    "ok": true,
+    "seconds": 0.5,
+    "detail": "RNG 25개 · TrialPlan 500개 · 계단 260개 · 훈련 104개 · 이항통계 84개 (최대 차 p=6.55e-15, CI=2.78e-16) · 음원 bank 3802개 SHA-256 일치\n판정: 통과"
+   },
+   {
+    "no": 2,
+    "name": "화면 코드 점검 (tools/app_check.js)",
+    "ok": true,
+    "seconds": 13.9,
+    "detail": "판정: 통과 — 81개 중 81개 통과"
+   },
+   {
+    "no": 3,
+    "name": "결과 파일 다시 만들기 (tools/verify_result.py)",
+    "ok": true,
+    "seconds": 0.5,
+    "detail": "회기 1개 · 측정 4개 중 4개 일치 · 음원 SHA-256 240/240개 일치\n판정: 통과 (파일 1개)\n통과 1 기본 파일 (3회 본 측정 + P8 추가) — 기대 ‘통과’ · 실제 ‘통과’\n  통과 2 이어하기 파일 (48 kHz + silence_loop) — 기대 ‘통과’ · 실제 ‘통과’\n  통과 3 고정 30회 폴백 파일 — 기대 ‘통과’ · 실제 ‘통과’\n  통과 4 음원 SHA-256 변조 탐지 — 기대 ‘실패’ · 실제 ‘실패’\n  통과 5 응답 정오 변조 탐지 — 기대 ‘실패’ · 실제 ‘실패’\n  통과 6 역치 수치 변조 탐지 — 기대 ‘실패’ · 실제 ‘실패’\n  통과 7 RNG 체인 단절 탐지 — 기대 ‘실패’ · 실제 ‘실패’\n  통과 8 음원 SHA-256 누락 → 검증할 수 없음 — 기대 ‘검증할 수 없음’ · 실제 ‘검증할 수 없음’\n  통과 9 음원 SHA-256 누락 파일 + --quick → 통과 — 기대 ‘통과’ · 실제 ‘통과’\n판정: 통과 (검산기 자체 점검 9개)"
+   },
+   {
+    "no": 4,
+    "name": "Lean 4 빌드 (tools/lean, 처음부터)",
+    "ok": true,
+    "seconds": 3.6,
+    "detail": "Build completed successfully (24 jobs)."
+   },
+   {
+    "no": 5,
+    "name": "Lean 공리 감사 (MyAudit.lean)",
+    "ok": true,
+    "seconds": 1.1,
+    "detail": "SUMMARY consts=752 theorems=219 axiomDecls=0 others=533 · UNION Classical.choice,Quot.sound,propext · NONSTANDARD 0"
+   },
+   {
+    "no": 6,
+    "name": "JS ↔ Lean 대조 (cross_check.js · crosscheck)",
+    "ok": true,
+    "seconds": 0.1,
+    "detail": "RNG 50/50 · DRAW 60/60 · STAIR 188/188 · GATE 84/84 · BINOM 46/46 (최대 오차 3.55e-15) · 변조 감지 5/5 · 판정: 통과"
+   }
+  ],
+  "appVersion": "1.0.0 (2026-12-09)"
+ },
+ "history": [
+  {
+   "at": "2026-12-09T22:41:29+09:00",
+   "buildSha256": "9bcae54629b42156af7b73d7a831f6251f2004e111895f3fea2b62134f978e08",
+   "appVersion": "1.0.0 (2026-12-09)",
+   "seconds": 19.8
+  }
+ ]
+}
