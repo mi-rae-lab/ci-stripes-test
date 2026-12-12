@@ -3,7 +3,8 @@
 // 기록은 이 기기 브라우저(localStorage)에만 — 참가자가 ‘결과 파일 저장’을 눌러야 파일로 나감. 서버 전송 없음.
 'use strict';
 
-const APP_VERSION = '1.0.1 (2026-12-11)';   // 1.0.1: loading 중 쉬기/음소거/멈춤 RNG 누락 방지 · 이어하기 예시(ephemeralReplay) 기술실패 격리 · 화살표 키(←/→) 지원
+const APP_VERSION = '1.0.2 (2026-12-12)';   // 1.0.2: 기본은 연습 문제 없이 바로 본 검사 시작 · 준비 화면 ‘처음에 연습 1회 먼저 하기’ 체크 옵션 및 #practice=1 지원 (trainingSkipped 기록)
+//   1.0.1: loading 중 쉬기/음소거/멈춤 RNG 누락 방지 · 이어하기 예시(ephemeralReplay) 기술실패 격리 · 화살표 키(←/→) 지원
 const APP_FILES = ['index.html', 'style.css', 'js/rng.js', 'js/protocol.js', 'js/staircase.js', 'js/analysis.js', 'js/bank.js', 'js/app.js'];
 const FORMAT = 'ci-stripes-public';
 const FORMAT_VERSION = 1;
@@ -147,11 +148,13 @@ const hasPiiLike = s => {
 };
 const VALID_PLANS = new Set(PLANS.map(p => p.id));
 const VALID_KEEPS = new Set(['tone18all', 'silence_loop', 'off']);
+const PRAC_RAW = QS.get('practice') ?? QS.get('training');
 const LINK = {
   code: cleanCode(QS.get('id') ?? QS.get('code') ?? ''),
   plan: VALID_PLANS.has(QS.get('plan')) ? QS.get('plan') : null,
   planRaw: QS.get('plan'),
   keep: VALID_KEEPS.has(QS.get('keep')) ? QS.get('keep') : null,
+  practice: PRAC_RAW === '1' || /^true$/i.test(PRAC_RAW || ''),
   allowClockDrift: QS.get('allowClockDrift') === '1',
 };
 
@@ -735,14 +738,28 @@ function selectedPlan() {
   const v = $('#infoPlan')?.value || LINK.plan || 'p8';
   return planById(v);
 }
+const isTrainingIncluded = () => !!($('#includeTraining')?.checked);
+function syncTrainingUi() {
+  const inc = isTrainingIncluded();
+  const os = $('#onsetSkip');
+  if (os) os.textContent = inc ? tx('건너뛰고 연습 시작', 'Skip to practice') : tx('건너뛰고 바로 본 검사 시작', 'Skip & start main test');
+  const ob = $('#onsetStart');
+  if (ob) ob.textContent = inc ? tx('연습 시작하기', 'Start practice') : tx('본 검사 시작하기', 'Start main test');
+  const op = $('#onsetStartPractice');
+  if (op) op.hidden = inc;
+  renderPlanInfo();
+}
 function renderPlanInfo() {
   const el = $('#planInfo'); if (!el) return;
   const p = selectedPlan();
+  const trTxt = isTrainingIncluded()
+    ? tx('연습 1회 먼저 포함', 'Practice included first')
+    : tx('연습 없이 바로 본 검사', 'Direct main test (no practice)');
   const man = Bank.manifest();
   const bankTxt = man
     ? tx(`음원 준비됨 (${man.summary?.nStripes || 3800}개 · C1 webSTRIPES)`, `Audio ready (${man.summary?.nStripes || 3800} files · C1 webSTRIPES)`)
     : BANK_ERR ? tx('음원 목록 읽기 실패', 'Audio manifest error') : tx('음원 목록 확인 중...', 'Checking audio bank...');
-  el.textContent = `${tx('검사 구성', 'Plan')}: ${planLabel(p)} · ${bankTxt}`;
+  el.textContent = `${tx('검사 구성', 'Plan')}: ${planLabel(p)} · ${trTxt} · ${bankTxt}`;
 }
 function pausedIdxOf(s) {
   if (!s || !Array.isArray(s.plan) || !s.plan.length) return 0;
@@ -895,14 +912,16 @@ function resetSetupForm() {
   $('#codeIn').value = '';
   $('#infoAge').value = ''; $('#infoYears').value = ''; $('#infoOnset').value = ''; $('#infoMaker').value = '';
   if ($('#infoPlan')) $('#infoPlan').value = LINK.plan || 'p8';
+  if ($('#includeTraining')) $('#includeTraining').checked = LINK.practice;
   $('#infoNote').value = ''; $('#moreBox').open = false; $('#notePrivWarn').hidden = true;
   $('#osVol').value = ''; if ($('#volHighWarn')) $('#volHighWarn').hidden = true; $('#volOk').checked = false; $('#soundNext').disabled = true;
   syncSetup();
-  renderPlanInfo();
+  syncTrainingUi();
 }
 $('#setupBack').onclick = () => showPage('pgHome');
 $('#setupNext').onclick = () => { if (PRE.ear && PRE.path) { syncSetup(); Bank.preloadBasics(); showPage('pgSound'); } };
 if ($('#infoPlan')) $('#infoPlan').addEventListener('change', renderPlanInfo);
+if ($('#includeTraining')) $('#includeTraining').addEventListener('change', syncTrainingUi);
 const optVal = id => { const v = $(id)?.value; return v === '' || v === undefined ? null : v; };
 function checkNotePrivacy() {
   const w = $('#notePrivWarn'); if (!w) return;
@@ -1150,9 +1169,13 @@ function renderOnsetResult() {
       'The start of sounds may be getting cut off. Use a wired connection or speaker if possible, though you may still continue.');
   } else {
     msgEl.className = 'on-res ok';
-    msgEl.textContent = tx('짧은 소리가 모두 정상적으로 들렸습니다. 이제 예시 듣기와 연습을 시작하시면 됩니다.',
-      'All four short beeps were heard clearly. You are ready to start the guided examples.');
+    msgEl.textContent = isTrainingIncluded()
+      ? tx('짧은 소리가 모두 정상적으로 들렸습니다. 이제 예시 듣기와 연습을 시작하시면 됩니다.',
+        'All four short beeps were heard clearly. You are ready to start the guided examples.')
+      : tx('짧은 소리가 모두 정상적으로 들렸습니다. 이제 바로 본 검사를 시작하시면 됩니다.',
+        'All four short beeps were heard clearly. You are ready to start the main test.');
   }
+  syncTrainingUi();
   const fTxt = f => f === 'yes' ? tx('첫 소리 약함/짧음', 'first softer/shorter')
     : f === 'no' ? tx('첫 소리 같음', 'first normal')
     : f === 'unsure' ? tx('첫 소리 모르겠음', 'first unsure') : tx('소리 안 들림', 'no sound');
@@ -1216,15 +1239,16 @@ $('#onsetAgain').onclick = () => {
   openOnsetCheck();
 };
 $('#onsetStart').onclick = () => { startSession(); };
+if ($('#onsetStartPractice')) $('#onsetStartPractice').onclick = () => { startSession({ includeTraining: true }); };
 
 /* ───────────── STRIPES 검사 진행 ───────────── */
 let S = null;
 function logEv(type, detail = {}) { if (S?.session) { S.session.events.push({ t: iso(), s: +((performance.now() - S.t0) / 1000).toFixed(2), type, ...detail }); S.session.updated = iso(); } }
 
-let STARTING = false, START_KIND = null;
+let STARTING = false, START_KIND = null, START_WITH_TRAINING = false;
 function syncStartLockUi() {
   const on = STARTING;
-  for (const q of ['#onsetSkip', '#onsetStart', '#onsetBack', '#onsetAgain', '#goSetup', '#homeSaveAll', '#homeClearAll', '#goViewer', '#goMethods']) {
+  for (const q of ['#onsetSkip', '#onsetStart', '#onsetStartPractice', '#onsetBack', '#onsetAgain', '#goSetup', '#homeSaveAll', '#homeClearAll', '#goViewer', '#goMethods']) {
     const el = $(q); if (el) el.disabled = on;
   }
   $$('#homeResumeList button, #homeSavedList button').forEach(b => { b.disabled = on; });
@@ -1236,33 +1260,39 @@ function syncStartLockUi() {
     hrs.textContent = show ? tx('이어서 할 준비를 하고 있습니다. 잠시만 기다려 주세요...', 'Preparing to resume, please wait...') : '';
   }
   const oss = $('#onsetStartState');
+  const startMsg = START_WITH_TRAINING
+    ? tx('음원과 예시를 준비하고 있습니다. 잠시만 기다려 주세요...', 'Preparing audio and examples, please wait...')
+    : tx('음원과 본 검사를 준비하고 있습니다. 잠시만 기다려 주세요...', 'Preparing audio and main test, please wait...');
   if (oss) {
     const show = on && START_KIND === 'start';
     oss.hidden = !show;
-    oss.textContent = show ? tx('음원과 예시를 준비하고 있습니다. 잠시만 기다려 주세요...', 'Preparing audio and examples, please wait...') : '';
+    oss.textContent = show ? startMsg : '';
   }
   if (on && START_KIND === 'start' && !$('#onsetTrialCard').hidden) {
-    setOnState('busy', tx('음원과 예시를 준비하고 있습니다. 잠시만 기다려 주세요...', 'Preparing audio and examples, please wait...'));
+    setOnState('busy', startMsg);
   }
 }
-function setStartLock(on, kind = null) {
+function setStartLock(on, kind = null, withTraining = false) {
   STARTING = on;
   START_KIND = on ? kind : null;
+  START_WITH_TRAINING = !!(on && withTraining);
   syncStartLockUi();
 }
-function buildPlanItems(planObj) {
-  const items = [{ kind: 'gate', practice: false, extra: false }];
+function buildPlanItems(planObj, includeTraining = false) {
+  const items = includeTraining ? [{ kind: 'gate', practice: false, extra: false }] : [];
   for (let i = 0; i < (planObj.practice || 0); i++) items.push({ kind: 'adaptive', practice: true, extra: false });
   for (let i = 0; i < (planObj.test || 1); i++) items.push({ kind: 'adaptive', practice: false, extra: false });
   return items;
 }
-async function startSession() {
+async function startSession(opt = {}) {
   if (S || STARTING) return;
   if (!audioOk()) return;
-  setStartLock(true, 'start');
-  try { await beginSession(); } finally { setStartLock(false); }
+  const includeTraining = opt.includeTraining !== undefined ? !!opt.includeTraining : isTrainingIncluded();
+  setStartLock(true, 'start', includeTraining);
+  try { await beginSession({ includeTraining }); } finally { setStartLock(false); }
 }
-async function beginSession() {
+async function beginSession(opt = {}) {
+  const includeTraining = opt.includeTraining !== undefined ? !!opt.includeTraining : isTrainingIncluded();
   keepMuted = false;
   if (!keepUserOff) {
     if (keepMode === 'silence_loop') await ensureSilenceLoaded();
@@ -1295,7 +1325,7 @@ async function beginSession() {
   }
 
   const planObj = selectedPlan();
-  const planItems = buildPlanItems(planObj);
+  const planItems = buildPlanItems(planObj, includeTraining);
   const osv = $('#osVol').value.trim();
   const onsetSnap = PRE.onset ? { ...PRE.onset, retries: PRE.onsetHistory.slice() }
     : { skipped: true, gaps: ONSET_GAPS.slice(), keepaliveMode: effectiveKeepMode(), keepaliveAtStart: keepState(), trials: [], summary: summarizeOnset([]), retries: PRE.onsetHistory.slice() };
@@ -1306,8 +1336,8 @@ async function beginSession() {
     id: uid(), format: FORMAT, formatVersion: FORMAT_VERSION, app: APP_VERSION, start: iso(), end: null, endReason: null, updated: iso(),
     code: cleanCode($('#codeIn').value) || null, ear: PRE.ear, path: PRE.path, osVolume: osv === '' || !isFinite(+osv) ? null : +osv, info: infoNow(),
     procKey: PROC_KEY, protocolId: PROTOCOL.protocol_id, configSha256: cfgSha, protocol: PROTOCOL,
-    planId: planObj.id, plan: planItems.map(x => ({ ...x })),
-    link: { code: LINK.code || null, plan: LINK.plan || null, keep: LINK.keep || null, allowClockDrift: LINK.allowClockDrift },
+    planId: planObj.id, trainingSkipped: !includeTraining, plan: planItems.map(x => ({ ...x })),
+    link: { code: LINK.code || null, plan: LINK.plan || null, keep: LINK.keep || null, practice: LINK.practice, allowClockDrift: LINK.allowClockDrift },
     bank: { manifestSha256: Bank.manifestSha(), version: PROTOCOL.stimulus.version, nStripes: Bank.manifest()?.summary?.nStripes || 3800 },
     runs: [], events: [], decisions: [], current: null,
     setup: { setupAt: PRE.setupAt, noise: PRE.noise.slice(), demo: PRE.demo.slice(), volOkAt: PRE.volOkAt },
@@ -1337,7 +1367,7 @@ async function beginSession() {
   mlast = null;
   session.keepMonAtStart = keepMonSnap();
   logEv('session-start', {
-    planId: planObj.id, keepalive: session.keepalive.mode, onsetVerdict: onsetSnap.summary?.verdict ?? null,
+    planId: planObj.id, trainingSkipped: !includeTraining, keepalive: session.keepalive.mode, onsetVerdict: onsetSnap.summary?.verdict ?? null,
     build: session.build.sha256, verified: session.build.verified?.status ?? null, differ, manifestSha: session.bank.manifestSha256,
   });
   saveStore();
@@ -2460,6 +2490,9 @@ function showEnd(sess, opt = {}) {
   if ((sess.runs || []).some(r => r.kind === 'gate' && r.result?.fallback)) {
     notes.push(tx('연습 확인을 통과하지 못해 가장 쉬운 소리(D = 1.1) 30회 정답률(%)로 결과를 표시했습니다. 밀도 수치로 바꾸지 않습니다.', 'Because the practice check was not passed, results are shown as percent correct over 30 trials at D = 1.1 rather than a density threshold.'));
   }
+  if (sess.trainingSkipped) {
+    notes.push(tx('연습 문제(예시 6회 · 확인 5회) 없이 바로 본 검사를 진행했습니다.', 'Practice trials (6 examples + 5-trial check) were skipped; the main test started directly.'));
+  }
   notes.push(tx('이 결과는 의학적 진단이 아닙니다. 음성처리기 설정 변경은 반드시 청능사와 상의해 주세요.', 'These results are not a medical diagnosis. Talk to your audiologist before changing any sound processor settings.'));
   $('#endNotes').innerHTML = notes.map(t => `<p>${esc(t)}</p>`).join('') + focusHtml(sess);
   $('#againBox').hidden = !offers;
@@ -2673,6 +2706,7 @@ function sanitizeSession(raw, strict = true) {
     protocolId: sStr(raw.protocolId, 60) || PROTOCOL.protocol_id,
     configSha256: sStrN(raw.configSha256, 80),
     planId: VALID_PLANS.has(raw.planId) ? raw.planId : 'p8',
+    trainingSkipped: raw.trainingSkipped === true,
     bank: { manifestSha256: sStrN(bk0.manifestSha256, 80), version: sStr(bk0.version, 60) || PROTOCOL.stimulus.version, nStripes: finOr(bk0.nStripes, 3800) },
     runs: Array.isArray(raw.runs) ? raw.runs.map(sanitizeRun).filter(Boolean) : [],
     events,
@@ -2762,6 +2796,7 @@ function viewSessHtml(s, src) {
     : `${tx('소리 점검', 'Onset')}: ${esc(onsetVerdictText(oc.summary?.verdict || ''))} (${esc((oc.summary?.resp || []).join(','))})`) : '';
   const meanTxt = summ.nNumeric >= 2 ? ` · <b>${tx('본 평균', 'Main mean')} ${fmtD(summ.mean)} D (RPO ${fmtRpo(summ.mean)})</b>` : '';
   const meta = [`${esc(localTime(s.start))} – ${s.end ? esc(localTime(s.end)) : tx('끝 없음', 'no end')}`, esc(endReasonText(s.endReason || '')), `${tx('앱', 'App')} ${esc(s.app || '')}`, vf,
+    s.trainingSkipped ? tx('연습 생략(바로 본 검사)', 'Practice skipped (direct)') : '',
     `${tx('유지 신호', 'Keepalive')}: ${esc(keepModeLabel(kk))}`, ocTxt,
     `${tx('표본화', 'SR')} ${esc(s.env?.audio?.sampleRate ?? '?')} Hz`, `${tx('볼륨', 'Vol')} ${esc(s.osVolume ?? tx('모름', '?'))}`,
     ab ? `${tx('중단 구간', 'Abandoned')} ${ab}` : '', gaps ? `<span class="bad">${tx('출력 끊김', 'Audio gaps')} ${gaps}</span>` : '',
@@ -2978,7 +3013,7 @@ function reportSessionHtml(s, src, idx, total) {
           <tr><th>${tx('기기 볼륨 기록값', 'Reported device volume')}</th><td>${s.osVolume !== null && s.osVolume !== undefined ? esc(String(s.osVolume)) : tx('미기록', 'Not recorded')}</td></tr>
           <tr><th>${tx('검사 일시', 'Date & time')}</th><td>${esc(localTime(s.start))} – ${s.end ? esc(localTime(s.end)) : tx('종료 미기록', 'end not recorded')}${durTxt}</td></tr>
           <tr><th>${tx('종료 사유', 'End reason')}</th><td>${esc(endReasonText(s.endReason) || tx('미기록', 'Not recorded'))}</td></tr>
-          <tr><th>${tx('검사 구성', 'Test plan')}</th><td>${esc(planLabel(planById(s.planId)))}</td></tr>
+          <tr><th>${tx('검사 구성', 'Test plan')}</th><td>${esc(planLabel(planById(s.planId)))} · ${esc(s.trainingSkipped ? tx('연습 생략(바로 본 검사)', 'Practice skipped (direct)') : tx('처음 연습(예시·확인) 포함', 'Practice gate included'))}</td></tr>
           <tr><th>${tx('검사 후 집중도', 'Self-reported focus')}</th><td>${s.focusEnd ? esc(focusName(s.focusEnd)) : tx('미선택', 'Not selected')}</td></tr>
         </tbody></table>
         <table class="kv"><tbody>
@@ -3234,8 +3269,8 @@ $('#vHome').onclick = () => { renderHome(); showPage('pgHome'); };
 const csvCell = v => { const s = String(v ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
 $('#vCsvRuns').onclick = () => {
   const head = LANG === 'en'
-    ? ['file', 'code', 'ear', 'path', 'volume', 'session', 'session_start', 'app', 'build', 'verified', 'order', 'kind', 'practice', 'extra', 'status', 'flags', 'thr_D', 'rpo', 'sum_ticks', 'sd_last4', 'n_valid', 'n_correct', 'n_unsure', 'n_technical', 'p_vs_chance', 'p_bias_A', 'fallback_pct', 'dur_s', 'audit_ok', 'bank_ok', 'keepalive', 'onset_verdict', 'age', 'ci_years', 'onset', 'maker', 'focus']
-    : ['파일', '번호', '귀', '듣는방법', '볼륨', '회기', '회기시작', '앱', 'build', '검산', '순서', '종류', '연습', '추가', '상태', '표시', '역치D', 'RPO', '반전합tick', '마지막4SD', '유효시행', '맞힘', '모르겠음', '기술실패', '우연p', 'A치우침p', '고정30정답률', '걸린초', '기록대조', '음원검증', '유지신호', '온셋판정', '나이', '사용기간', '난청시작', '회사', '집중'];
+    ? ['file', 'code', 'ear', 'path', 'volume', 'session', 'session_start', 'app', 'build', 'verified', 'order', 'kind', 'practice', 'extra', 'status', 'flags', 'thr_D', 'rpo', 'sum_ticks', 'sd_last4', 'n_valid', 'n_correct', 'n_unsure', 'n_technical', 'p_vs_chance', 'p_bias_A', 'fallback_pct', 'dur_s', 'audit_ok', 'bank_ok', 'keepalive', 'onset_verdict', 'age', 'ci_years', 'onset', 'maker', 'focus', 'training_skipped']
+    : ['파일', '번호', '귀', '듣는방법', '볼륨', '회기', '회기시작', '앱', 'build', '검산', '순서', '종류', '연습', '추가', '상태', '표시', '역치D', 'RPO', '반전합tick', '마지막4SD', '유효시행', '맞힘', '모르겠음', '기술실패', '우연p', 'A치우침p', '고정30정답률', '걸린초', '기록대조', '음원검증', '유지신호', '온셋판정', '나이', '사용기간', '난청시작', '회사', '집중', '연습건너뜀'];
   const lines = [head.join(',')];
   for (const { s, src } of VIEW.sessions) for (const r of (s.runs || [])) {
     const au = Analysis.audit(r, PROTOCOL), bk = bankCheckOfRun(r), res = r.result || {}, oc = s.onsetCheck;
@@ -3243,7 +3278,7 @@ $('#vCsvRuns').onclick = () => {
       r.order, r.kind, r.practice ? 1 : 0, r.extra ? 1 : 0, res.status, (res.flags || []).join(' '), res.thr ?? '', res.rpo ?? '', res.sumTicks ?? '', res.sdLast4 !== null && res.sdLast4 !== undefined ? res.sdLast4.toFixed(4) : '',
       res.nValid ?? '', res.nCorrect ?? '', res.nUnsure ?? '', res.nTechnical ?? '', fin(res.pVsChance) !== null ? res.pVsChance.toFixed(5) : '', fin(res.pBiasA) !== null ? res.pBiasA.toFixed(5) : '',
       res.fallback?.pct !== null && res.fallback?.pct !== undefined ? res.fallback.pct.toFixed(2) : '', r.durS ?? '', au.ok ? 1 : 0, bk.ok ? 1 : 0,
-      sessionKeepKey(s), oc ? onsetVerdictText(oc.skipped ? '건너뜀' : (oc.summary?.verdict || '')) : '', s.info?.age, s.info?.ciYears, s.info?.onset, s.info?.maker, s.focusEnd].map(csvCell).join(','));
+      sessionKeepKey(s), oc ? onsetVerdictText(oc.skipped ? '건너뜀' : (oc.summary?.verdict || '')) : '', s.info?.age, s.info?.ciYears, s.info?.onset, s.info?.maker, s.focusEnd, s.trainingSkipped ? 1 : 0].map(csvCell).join(','));
   }
   download(`STRIPES_runs_${stamp()}.csv`, '\uFEFF' + lines.join('\n'), 'text/csv');
 };
@@ -3311,6 +3346,7 @@ const UI_TEXT = {
       moreSum: '추가 정보 · 검사 구성 (선택 사항)', lblAge: '나이', lblYears: '인공와우 사용 기간 (이쪽 귀)',
       lblOnset: '청력이 떨어진 시기', lblMaker: '음성처리기 제조사', lblPlan: '검사 구성', lblNote: '메모 (짧게)',
       notePrivWarn: '전화번호·이메일·주민등록번호 같은 개인정보는 입력하지 마세요.',
+      includeTrainingLbl: '처음에 연습 1회 먼저 하기 (예시 6회 · 확인 5회)',
       setupBack: '뒤로', setupNext: '다음', setupNeed: '1번과 2번 항목을 선택해 주세요.',
       hSound: '소리 크기 맞추기', snd3: '볼륨을 맞춘 뒤에는 검사가 끝날 때까지 바꾸지 말아 주세요.',
       noisePlay: '소리 재생', noiseStop: '정지', lblOsVol: '현재 기기 볼륨 수치 (알고 있다면 입력)',
@@ -3321,9 +3357,9 @@ const UI_TEXT = {
       hKeep: '소리 끊김 방지', keepDesc: '소리가 끊기지 않도록 거의 들리지 않는 아주 낮은 유지 신호를 계속 내보냅니다.',
       keepOptSum: '유지 신호 방식 선택 (연구자용)', lblKeepMode: '방식',
       volOkLbl: '편안한 크기로 맞췄습니다', soundBack: '뒤로', soundNext: '다음: 소리 점검',
-      onsetSkip: '건너뛰고 연습 시작', onReplay: '다시 듣기', onFirstQ: '첫 소리가 나머지보다 작거나 짧았나요?',
+      onsetSkip: '건너뛰고 바로 본 검사 시작', onReplay: '다시 듣기', onFirstQ: '첫 소리가 나머지보다 작거나 짧았나요?',
       onTrialNext: '다음', onKeysHint: '키보드: 숫자 0–4, 다음은 Enter', hOnRes: '소리 점검 결과',
-      onsetBack: '소리 맞추기로', onsetAgain: '점검 다시 하기', onsetStart: '연습 시작하기',
+      onsetBack: '소리 맞추기로', onsetAgain: '점검 다시 하기', onsetStartPractice: '처음에 연습 1회 먼저 하기', onsetStart: '본 검사 시작하기',
       muteNowBtn: '소리 끄기', restBtn: '잠깐 쉬기', stopBtn: '잠시 멈춤', dunno: '모르겠음', resumeAudioBtn: '소리 다시 재생',
       ivSubA: '첫 번째', ivSubX: '기준 소리', ivSubB: '세 번째',
       keysHint: '키보드: 1(첫 번째) · 3(세 번째), 모르겠음은 0 (A · B, ← · → 가능)',
@@ -3386,6 +3422,7 @@ const UI_TEXT = {
       moreSum: 'Optional info & test plan (you can skip this)', lblAge: 'Age group', lblYears: 'Years using CI in this ear',
       lblOnset: 'When hearing loss started', lblMaker: 'Sound processor brand', lblPlan: 'Test plan', lblNote: 'Short note (optional)',
       notePrivWarn: 'Please do not enter personal details such as phone numbers, email addresses, or ID numbers.',
+      includeTrainingLbl: 'Do practice first (6 guided examples + 5-trial check)',
       setupBack: 'Back', setupNext: 'Next', setupNeed: 'Please choose answers for 1 and 2.',
       hSound: 'Set a comfortable volume', snd3: 'Once set, please keep the volume the same until the test finishes.',
       noisePlay: 'Play sound', noiseStop: 'Stop', lblOsVol: 'Current device volume number (if known)',
@@ -3396,9 +3433,9 @@ const UI_TEXT = {
       hKeep: 'Keep sound steady', keepDesc: 'To prevent the start of sounds from cutting off, this page continuously plays a very low keepalive signal.',
       keepOptSum: 'Keepalive mode (for researchers)', lblKeepMode: 'Mode',
       volOkLbl: 'Volume is comfortable', soundBack: 'Back', soundNext: 'Next: Sound check',
-      onsetSkip: 'Skip to practice', onReplay: 'Replay', onFirstQ: 'Did the first beep sound softer or shorter than the rest?',
+      onsetSkip: 'Skip & start main test', onReplay: 'Replay', onFirstQ: 'Did the first beep sound softer or shorter than the rest?',
       onTrialNext: 'Next', onKeysHint: 'Keyboard: 0–4, Enter for Next', hOnRes: 'Sound check result',
-      onsetBack: 'Back to volume', onsetAgain: 'Check again', onsetStart: 'Start practice',
+      onsetBack: 'Back to volume', onsetAgain: 'Check again', onsetStartPractice: 'Do practice first', onsetStart: 'Start main test',
       muteNowBtn: 'Mute now', restBtn: 'Short rest', stopBtn: 'Pause', dunno: 'Not sure', resumeAudioBtn: 'Resume sound',
       ivSubA: 'First (A)', ivSubX: 'Ref (X)', ivSubB: 'Third (B)',
       keysHint: 'Keyboard: 1 (First) · 3 (Third), Not sure: 0 (A / B, ← / → also work)',
@@ -3483,7 +3520,7 @@ function applyLang(lang, rerender = true) {
   $$('.steps').forEach(el => el.setAttribute('aria-label', L.aria.steps));
   for (const [id, lbl] of Object.entries(L.aria)) { if (id === 'steps' || id === 'ivs') continue; const el = $('#' + id); if (el) el.setAttribute('aria-label', lbl); }
   const ivsEl = $('.ivs'); if (ivsEl) ivsEl.setAttribute('aria-label', L.aria.ivs);
-  renderPlanInfo();
+  syncTrainingUi();
   renderKeepUi();
   if (rerender) {
     renderHome();
@@ -3546,8 +3583,9 @@ loadStore();
 closeOrphans();
 if (LINK.code) $('#codeIn').value = LINK.code;
 if (LINK.plan && $('#infoPlan')) $('#infoPlan').value = LINK.plan;
+if ($('#includeTraining')) $('#includeTraining').checked = LINK.practice;
 if ($('#keepModeSel') && keepKindOf(keepMode)) $('#keepModeSel').value = keepMode;
-if (LANG === 'en') applyLang('en', false); else { renderPlanInfo(); renderKeepUi(); }
+if (LANG === 'en') applyLang('en', false); else { syncTrainingUi(); renderKeepUi(); }
 renderHome();
 (async () => {
   BUILD_LOAD = await computeBuild('force-cache');

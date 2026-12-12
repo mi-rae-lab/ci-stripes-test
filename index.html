@@ -20,7 +20,7 @@
 <meta name="twitter:description" content="설치 없이 브라우저에서 바로 진행하는 인공와우 사용자용 STRIPES 듣기 검사.">
 <title>STRIPES 검사 — 인공와우 사용자용 시·주파수 리플 듣기 검사</title>
 <link rel="canonical" href="https://mi-rae-lab.github.io/ci-stripes-test/">
-<link rel="stylesheet" href="style.css?v=1.0.1">
+<link rel="stylesheet" href="style.css?v=1.0.2">
 </head>
 <body>
 <header class="top">
@@ -149,6 +149,7 @@
       <p id="notePrivWarn" class="hint warn" role="alert" hidden>전화번호·이메일·주민등록번호 같은 개인정보는 입력하지 마세요.</p>
     </details>
   </div>
+  <label class="check"><input type="checkbox" id="includeTraining"> <span id="includeTrainingLbl">처음에 연습 1회 먼저 하기 (예시 6회 · 확인 5회)</span></label>
   <p id="planInfo" class="hint center"></p>
   <div class="actions">
     <button id="setupBack" class="btn" type="button">뒤로</button>
@@ -226,7 +227,7 @@
   <div id="onsetTrialCard" class="card run">
     <div class="runhead">
       <span id="onTitle" class="ttl">소리 점검 1 / 2</span>
-      <button id="onsetSkip" class="btn small" type="button">건너뛰고 연습 시작</button>
+      <button id="onsetSkip" class="btn small" type="button">건너뛰고 바로 본 검사 시작</button>
     </div>
     <div id="onProgWrap" class="prog" role="progressbar" aria-label="점검 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="onProgBar"></div></div>
     <div class="center"><span id="onState" class="on-state" aria-live="polite"></span></div>
@@ -261,7 +262,8 @@
     <div class="actions">
       <button id="onsetBack" class="btn" type="button">소리 맞추기로</button>
       <button id="onsetAgain" class="btn" type="button">점검 다시 하기</button>
-      <button id="onsetStart" class="btn primary big" type="button">연습 시작하기</button>
+      <button id="onsetStartPractice" class="btn" type="button">처음에 연습 1회 먼저 하기</button>
+      <button id="onsetStart" class="btn primary big" type="button">본 검사 시작하기</button>
     </div>
     <p id="onsetStartState" class="hint center" role="status" aria-live="polite" hidden></p>
   </div>
@@ -373,11 +375,11 @@
 </footer>
 
 <!-- ?v= 는 js/app.js 의 APP_VERSION 앞 번호와 같게 (판을 바꿀 때 함께 올려야 브라우저가 옛 파일을 쓰지 않음 — tools/app_check.js 가 확인) -->
-<script src="js/rng.js?v=1.0.1"></script>
-<script src="js/protocol.js?v=1.0.1"></script>
-<script src="js/staircase.js?v=1.0.1"></script>
-<script src="js/analysis.js?v=1.0.1"></script>
-<script src="js/bank.js?v=1.0.1"></script>
-<script src="js/app.js?v=1.0.1"></script>
+<script src="js/rng.js?v=1.0.2"></script>
+<script src="js/protocol.js?v=1.0.2"></script>
+<script src="js/staircase.js?v=1.0.2"></script>
+<script src="js/analysis.js?v=1.0.2"></script>
+<script src="js/bank.js?v=1.0.2"></script>
+<script src="js/app.js?v=1.0.2"></script>
 </body>
 </html>

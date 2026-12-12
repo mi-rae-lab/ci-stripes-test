@@ -51,14 +51,15 @@ STRIPES는 음높이(250–8,000 Hz)가 초당 5옥타브 속도로 위로 올�
 
 ## 진행 순서
 
-1. **시작하기**를 누르고 검사할 귀, 소리 듣는 방법, 검사 계획(기본: 본 1회 후 2회 제안, 차이 > 1.0 D 시 3회 제안)을 선택합니다.
+1. **시작하기**를 누르고 검사할 귀, 소리 듣는 방법, 검사 계획을 선택합니다.
    - 한쪽 귀만 검사할 때는 반대쪽 음성처리기(인공와우 외부기기)나 보청기를 잠시 빼 주세요.
+   - 기본 설정은 **연습 문제 없이 바로 본 검사 시작**입니다. 처음 해 보시거나 소리 감을 먼저 익히고 싶다면 준비 화면에서 **‘처음에 연습 1회 먼저 하기 (예시 6회 · 확인 5회)’**에 체크하세요(소리 점검 결과 화면에서도 바로 선택 가능).
 2. **소리 재생**을 누르고 `D = 5.0` STRIPES 보정음으로 기기 볼륨을 편안하게 잘 들리는 크기로 맞춥니다.
    - 처음 재생할 때는 기기 볼륨을 절반 이하로 낮춘 상태에서 시작해 주세요. 소리는 1.5초에 걸쳐 서서히 커집니다.
    - 앞부분 잘림을 막기 위해 18 Hz 유지 신호(기본) 또는 무음 MP3 반복을 선택해 사용할 수 있으며, 원하면 끌 수 있습니다.
    - 볼륨을 맞춘 뒤에는 검사가 끝날 때까지 바꾸지 말아 주세요.
 3. **짧은 소리 점검**을 2번 진행합니다(각 3초 대기 후 짧은 소리 4개). 앞부분이 잘리는지 확인하며, 원하면 건너뛸 수 있습니다.
-4. **훈련(예시 6회 + 통과 검사)**을 진행합니다.
+4. *(선택)* **처음에 연습 1회 먼저 하기**를 선택한 경우 **훈련(예시 6회 + 통과 검사)**을 진행합니다.
    - 예시 6회에서는 **위로 올라가는 정답 칸이 초록색**으로 표시됩니다.
    - 이어지는 통과 검사(`D = 1.1`)에서 5번 중 4번 이상 맞히면 본 검사로 넘어갑니다(최대 4묶음). 4묶음 모두 어렵다면 30시행 고정 검사(`D = 1.1`)로 전환해 정답률과 95% 신뢰구간을 기록합니다.
 5. **본 검사**를 진행합니다. 소리가 날 때 1 · 2 · 3번 칸에 차례로 불이 켜집니다.
@@ -111,11 +112,12 @@ ISO 14971 위험관리 관점(설계상 안전 → 방호 수단 → 안전 정�
 
 ## 검사를 보내는 분께
 
-- **링크로 번호·계획·언어 지정 (`#` 해시 권장 — 서버 미전송):**
+- **링크로 번호·계획·연습·언어 지정 (`#` 해시 권장 — 서버 미전송):**
   - 참가 번호: `#id=P02`
   - 검사 계획: `#plan=p8` (기본: 1회 → 2회 제안 → 차이 > 1.0 D 시 3회 제안), `#plan=p8prac` (연습 1회 포함), `#plan=p9` (2회), `#plan=one` (1회)
+  - 처음 연습 포함: `#practice=1` (기본은 체크 해제 — 연습 없이 바로 본 검사 시작; `#practice=1`을 붙이면 ‘처음에 연습 1회 먼저 하기’가 미리 체크됨)
   - 영어 화면: `#lang=en` (또는 화면 오른쪽 위 `EN` / `KO` 단추)
-  - 예: `https://mi-rae-lab.github.io/ci-stripes-test/#id=P02&plan=p8&lang=en`
+  - 예: `https://mi-rae-lab.github.io/ci-stripes-test/#id=P02&plan=p8&practice=1&lang=en`
 - **결과 파일 열기 (청능사·연구자용):** 첫 화면 맨 아래에서 JSON 파일(여러 개 가능)을 열면 다음을 볼 수 있습니다.
   - 회기 요약 표, `D` / `RPO` 막대·비교 그래프, 측정별 계단 곡선, 유지 신호 방식 및 짧은 소리 점검 결과
   - 같은 참가 번호의 여러 회기를 자동 비교(단, **유지 신호 방식이 다른 회기는 합치지 않고 분리**)
@@ -157,15 +159,15 @@ ISO 14971 위험관리 관점(설계상 안전 → 방호 수단 → 안전 정�
 ### Lean 4 버전 및 6단계 전수 검산 결과
 
 - **Lean 4**: `leanprover/lean4:v4.36.0` ([`tools/lean/lean-toolchain`](tools/lean/lean-toolchain), 외부 Mathlib 의존성 없는 순수 코어 빌드)
-- **최근 6단계 전수 검산 결과 (`2026-12-11`, 앱 `1.0.1`, `build 68461c393fc1`, 총 `23.4 s` — 전체 통과)**:
+- **최근 6단계 전수 검산 결과 (`2026-12-12`, 앱 `1.0.2`, `build 11a8de248820`, 총 `21.9 s` — 전체 통과)**:
 
 | 단계 | 항목 | 결과 | 소요 | 핵심 수치 |
 |---:|---|---|---:|---|
-| 1 | 계단 · 훈련 · 난수 · 음원 JS = 파이썬 | 통과 | 0.5 s | RNG 25 · TrialPlan 500 · 계단 260 · 훈련 104 · 이항통계 84 (최대 차 `6.55e-15`) · 음원 **3,802/3,802 SHA-256 일치** |
-| 2 | 화면 · 보안 · 다국어 점검 (`app_check.js`) | 통과 | 14.0 s | **85 / 85 통과** (훈련·고정검사·계단·저장/이어하기·`loading` 중단 RNG 보존·`ephemeralReplay` 격리·화살표 키·`Esc` 긴급정지·CSP/XSS·KO/EN·뷰어·CSV/HTML) |
+| 1 | 계단 · 훈련 · 난수 · 음원 JS = 파이썬 | 통과 | 0.6 s | RNG 25 · TrialPlan 500 · 계단 260 · 훈련 104 · 이항통계 84 (최대 차 `6.55e-15`) · 음원 **3,802/3,802 SHA-256 일치** |
+| 2 | 화면 · 보안 · 다국어 점검 (`app_check.js`) | 통과 | 15.5 s | **91 / 91 통과** (연습 생략 기본 흐름 · 연습 1회 선택 · 훈련·고정검사·계단·저장/이어하기·`loading` RNG 보존·`ephemeralReplay` 격리·화살표 키·`Esc`·CSP/XSS·KO/EN·뷰어·CSV/HTML) |
 | 3 | 결과 파일 독립 재현 (`verify_result.py` · `verify_result_check.py`) | 통과 | 0.5 s | 회기 3개 · 측정 7/7 · 재생 음원 SHA-256 일치 · 검산기 변조 탐지 **9 / 9 통과** |
-| 4 | Lean 4 처음부터 재빌드 (`lake build`) | 통과 | 4.9 s | `24 jobs` 완료 · `warning` · `error` · `sorry` 0건 |
-| 5 | Lean 공리 감사 (`MyAudit.lean`) | 통과 | 3.4 s | `consts=752` · `theorems=219` · `axiomDecls=0` · `UNION {Classical.choice, Quot.sound, propext}` · **`NONSTANDARD 0`** |
+| 4 | Lean 4 처음부터 재빌드 (`lake build`) | 통과 | 4.0 s | `24 jobs` 완료 · `warning` · `error` · `sorry` 0건 |
+| 5 | Lean 공리 감사 (`MyAudit.lean`) | 통과 | 1.0 s | `consts=752` · `theorems=219` · `axiomDecls=0` · `UNION {Classical.choice, Quot.sound, propext}` · **`NONSTANDARD 0`** |
 | 6 | JS ↔ Lean 줄 단위 대조 | 통과 | 0.1 s | `RNG 50/50` · `DRAW 60/60` · `STAIR 188/188` · `GATE 84/84` · `BINOM 46/46` (`3.55e-15`) · 변조 감지 **5 / 5** |
 
 - 상세 Lean 증명 보고서: [tools/lean/검증_결과.md](tools/lean/검증_결과.md) · 원본 통과 기록: [검증_통과.json](검증_통과.json)
@@ -205,7 +207,7 @@ python3 -I -X utf8 tools/run_checks.py
 
 연구에 쓰셨다면 저장소 오른쪽의 **Cite this repository** 단추나 [CITATION.cff](CITATION.cff)의 정보로 인용해 주세요.
 
-> mi-rae-lab. (2026). *STRIPES Test for Cochlear Implant Users: a browser-based Spectro-Temporal Ripple test* (Version 1.0.1) [Computer software]. https://github.com/mi-rae-lab/ci-stripes-test
+> mi-rae-lab. (2026). *STRIPES Test for Cochlear Implant Users: a browser-based Spectro-Temporal Ripple test* (Version 1.0.2) [Computer software]. https://github.com/mi-rae-lab/ci-stripes-test
 
 ## 참고 문헌
 

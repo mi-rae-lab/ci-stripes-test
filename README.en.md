@@ -52,14 +52,15 @@ STRIPES presents concurrent frequency glides sweeping at 5 octaves/second across
 
 ## How it works
 
-1. Tap **Start**, then choose the ear, listening method, and test plan (default `p8`: training + Run 1, then offers Run 2, and offers Run 3 if `|Run 1 − Run 2| > 1.0 D`).
+1. Tap **Start**, then choose the ear, listening method, and test plan (default `p8`: Run 1, then offers Run 2, and offers Run 3 if `|Run 1 − Run 2| > 1.0 D`).
    - When testing one ear, take off the sound processor or hearing aid on the other side.
+   - By default, the test starts **directly with the main test (no practice trials)**. Check **“Do practice first (6 guided examples + 5-trial check)”** on the Setup screen (or tap **Do practice first** on the Sound check result screen) whenever you want the guided warm-up first.
 2. Tap **Play sound** and adjust your device volume to a comfortable, clearly audible level using the `D = 5.0` STRIPES calibration sound.
    - Start at half device volume or lower; the calibration sound fades in gradually over 1.5 seconds.
    - A nearly inaudible 18 Hz keep-alive tone turns on automatically (or choose the original silence MP3 loop or turn keep-alive off).
    - Keep the volume fixed once set.
 3. Do the **sound check** twice (3 s silence, then 4 short beeps) to check for onset clipping (skippable).
-4. Complete **Training (6 guided examples + screening gate)**:
+4. *(Optional)* If you checked **Do practice first**, complete **Training (6 guided examples + screening gate)**:
    - During the 6 examples (`D = 1.1`), the upward target box is highlighted in green.
    - Next, pass the screening gate (`≥ 4/5` at `D = 1.1`, up to 4 blocks) to enter the adaptive staircase. If all 4 blocks are missed, the test switches to 30 fixed trials at `D = 1.1` and reports % correct + 95% exact Clopper–Pearson CI.
 5. Complete the **main test**. Boxes 1 · 2 · 3 light up as each sound plays.
@@ -96,7 +97,7 @@ STRIPES presents concurrent frequency glides sweeping at 5 octaves/second across
 
 ## For clinicians and researchers
 
-- **URL hash parameters:** `#id=P02`, `#plan=p8|p8prac|p9|one`, `#lang=en|ko`.
+- **URL hash parameters:** `#id=P02`, `#plan=p8|p8prac|p9|one`, `#practice=1` (pre-check “Do practice first”; unchecked by default), `#lang=en|ko`.
 - **Clinician / Researcher Viewer:** Open one or more JSON files from the bottom of the home screen to inspect summary tables, `D` / `RPO` comparison charts (automatically separating sessions with different keep-alive modes), staircase plots, full RNG/file/staircase self-audits, A/B position bias (excluding “Not sure”), specialist HTML reports, and Runs/Trials CSVs.
 - **Independent Python replay verifier (stdlib only, no third-party dependencies):**
 
@@ -120,15 +121,15 @@ Full technical documentation is in [Methods](방법.en.md).
 ## Verification
 
 - **Lean 4**: `leanprover/lean4:v4.36.0` ([`tools/lean/lean-toolchain`](tools/lean/lean-toolchain), standalone core Lean 4 with zero external dependencies)
-- **Latest 6-step full verification (`2026-12-11`, app `1.0.1`, `build 68461c393fc1`, total `23.4 s` — ALL PASS)**:
+- **Latest 6-step full verification (`2026-12-12`, app `1.0.2`, `build 11a8de248820`, total `21.9 s` — ALL PASS)**:
 
 | Step | Check | Status | Time | Summary |
 |---:|---|---|---:|---|
-| 1 | JS vs. Python + Audio Bank SHA-256 (`cross_check.py`) | PASS | 0.5 s | 25 RNG seeds · 500 TrialPlan draws · 260 staircases · 104 gates · 84 binomial CIs (max diff `6.55e-15`) · **3,802/3,802 MP3/WAV SHA-256 match** |
-| 2 | UI, security & i18n check (`app_check.js`) | PASS | 14.0 s | **85 / 85 pass** (training, 30-trial fallback, adaptive runs, save/resume, `loading`-phase RNG preservation, `ephemeralReplay` guard, arrow keys, `Esc` mute, CSP/XSS, KO/EN, viewer, CSV/HTML) |
+| 1 | JS vs. Python + Audio Bank SHA-256 (`cross_check.py`) | PASS | 0.6 s | 25 RNG seeds · 500 TrialPlan draws · 260 staircases · 104 gates · 84 binomial CIs (max diff `6.55e-15`) · **3,802/3,802 MP3/WAV SHA-256 match** |
+| 2 | UI, security & i18n check (`app_check.js`) | PASS | 15.5 s | **91 / 91 pass** (direct no-practice default, optional practice gate, 30-trial fallback, adaptive runs, save/resume, `loading` RNG preservation, `ephemeralReplay` guard, arrow keys, `Esc` mute, CSP/XSS, KO/EN, viewer, CSV/HTML) |
 | 3 | Independent JSON replay (`verify_result.py` · `verify_result_check.py`) | PASS | 0.5 s | 3 sessions · 7/7 runs · all played audio SHA-256 verified · **9 / 9 tamper/edge self-checks pass** |
-| 4 | Lean 4 clean rebuild (`lake build`) | PASS | 4.9 s | `24 jobs` succeeded · 0 warnings / errors / `sorry` |
-| 5 | Lean axiom audit (`MyAudit.lean`) | PASS | 3.4 s | `consts=752` · `theorems=219` · `axiomDecls=0` · `UNION {Classical.choice, Quot.sound, propext}` · **`NONSTANDARD 0`** |
+| 4 | Lean 4 clean rebuild (`lake build`) | PASS | 4.0 s | `24 jobs` succeeded · 0 warnings / errors / `sorry` |
+| 5 | Lean axiom audit (`MyAudit.lean`) | PASS | 1.0 s | `consts=752` · `theorems=219` · `axiomDecls=0` · `UNION {Classical.choice, Quot.sound, propext}` · **`NONSTANDARD 0`** |
 | 6 | JS ↔ Lean line-by-line cross-check | PASS | 0.1 s | `RNG 50/50` · `DRAW 60/60` · `STAIR 188/188` · `GATE 84/84` · `BINOM 46/46` (`3.55e-15`) · **5 / 5 tamper detection** |
 
 - Detailed Lean report: [tools/lean/검증_결과.md](tools/lean/검증_결과.md) · Machine-readable pass record: [검증_통과.json](검증_통과.json)
@@ -146,7 +147,7 @@ python3 -I -X utf8 tools/run_checks.py
 
 ## How to cite
 
-> mi-rae-lab. (2026). *STRIPES Test for Cochlear Implant Users: a browser-based Spectro-Temporal Ripple test* (Version 1.0.1) [Computer software]. https://github.com/mi-rae-lab/ci-stripes-test
+> mi-rae-lab. (2026). *STRIPES Test for Cochlear Implant Users: a browser-based Spectro-Temporal Ripple test* (Version 1.0.2) [Computer software]. https://github.com/mi-rae-lab/ci-stripes-test
 
 ## References
 

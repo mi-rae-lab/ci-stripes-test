@@ -102,10 +102,11 @@ globalThis.__scope = (async () => {
   $('#onTrialNext').click();
   ok('소리 점검 2회 완료 → 결과 카드 표시 (정상)', !$('#onsetResCard').hidden && PRE.onset?.summary?.verdict === '정상');
 
-  // 7. 본 회기 1 시작: 예시 6 → 통과 검사 4/5 → 본 1차 → 2차 제안 → 3차 제안(P8 > 1.0 D)
-  $('#onsetStart').click();
+  // 7. 본 회기 1 시작: 기본은 연습 미포함(체크 해제)이지만 소리 점검 결과 화면의 ‘처음에 연습 1회 먼저 하기’ 단추로 연습 관문 진입
+  ok('기본 설정: 연습 체크 해제 · 바로 본 검사 단추 + 연습 먼저 단추 표시', !$('#includeTraining').checked && $('#onsetStart').textContent === '본 검사 시작하기' && !$('#onsetStartPractice').hidden);
+  $('#onsetStartPractice').click();
   await waitFor(() => S && S.cur && S.cur.kind === 'gate', 5000);
-  ok('회기 시작 + 검산 통과 코드 판정', S.session.build.verified?.status === 'pass');
+  ok('회기 시작 + 검산 통과 코드 판정 (연습 포함)', S.session.build.verified?.status === 'pass' && S.session.trainingSkipped === false);
 
   // 도우미: 현재 시행이 awaiting 될 때까지 기다렸다가 답하기
   async function answerTrial(wantCorrect, opt = {}) {
@@ -231,6 +232,8 @@ globalThis.__scope = (async () => {
   $('#pathPick').querySelector('[data-v="wired"]').click();
   $('#codeIn').value = 'P02';
   $('#infoPlan').value = 'p9';
+  $('#includeTraining').click();
+  ok('연습 체크 시 단추 문구가 연습 시작으로 전환 · 중복 단추 숨김', $('#includeTraining').checked && $('#onsetSkip').textContent === '건너뛰고 연습 시작' && $('#onsetStartPractice').hidden);
   $('#setupNext').click();
   $('#keepModeSel').value = 'silence_loop';
   $('#keepModeSel').dispatchEvent({ type: 'change' });
@@ -322,6 +325,7 @@ globalThis.__scope = (async () => {
   $('#pathPick').querySelector('[data-v="speaker"]').click();
   $('#codeIn').value = 'P03';
   $('#infoPlan').value = 'one';
+  $('#includeTraining').click();
   $('#setupNext').click();
   $('#keepModeSel').value = 'tone18all';
   $('#keepModeSel').dispatchEvent({ type: 'change' });
@@ -348,11 +352,29 @@ globalThis.__scope = (async () => {
   const jsonFb = JSON.parse(await dlFb[0].blob.text());
   if (H.dump) H.dump(jsonFb, 'fallback');
 
+  // 12b. v1.0.2 기본 흐름: 연습 체크 안 함 → 연습 문제(예시·확인) 없이 바로 본 검사 1차 시작
+  $('#toHome').click();
+  $('#goSetup').click();
+  $('#earPick').querySelector('[data-v="R"]').click();
+  $('#pathPick').querySelector('[data-v="speaker"]').click();
+  $('#codeIn').value = 'P04';
+  $('#infoPlan').value = 'p8';
+  ok('v1.0.2 기본: 연습 체크박스 기본 미선택 상태', !$('#includeTraining').checked && $('#planInfo').textContent.includes('연습 없이 바로 본 검사'));
+  $('#setupNext').click();
+  $('#volOk').click();
+  $('#soundNext').click();
+  $('#onsetSkip').click();
+  await waitFor(() => S && S.cur && S.cur.kind === 'adaptive', 5000);
+  ok('v1.0.2 기본: 연습 없이 바로 본 검사 1차 진입 · trainingSkipped=true', S.cur.kind === 'adaptive' && S.session.trainingSkipped === true && S.plan.length === 1 && S.plan.every(x => x.kind !== 'gate'));
+  await finishAdaptiveTarget(2.5);
+  ok('v1.0.2 연습 생략 1차 완료 → 2차 제안 정상 표시 · audit 통과', $('#pgEnd').classList.contains('on') && !$('#againBox').hidden && SHOWN.runs.length === 1 && SHOWN.runs[0].audit?.ok === true && $('#endNotes').innerHTML.includes('연습 문제'));
+  $('#finishBtn').click();
+
   // 13. 받은 결과 보기 (pgViewer): 다중 열기 · 유지 신호 분리 비교 · CSV 내보내기 · 보고서
   $('#toHome').click();
   $('#goViewer').click();
   $('#vLocal').click();
-  ok('뷰어: 이 기기 검사 3개 열기', VIEW.sessions.length === 3);
+  ok('뷰어: 이 기기 검사 4개 열기 (연습 생략 회기 포함)', VIEW.sessions.length === 4 && $('#vList').innerHTML.includes('연습 생략'));
   ok('뷰어: 같은 참가번호 P02 이지만 유지 신호가 달라(tone18all vs silence_loop) 분리 경고 표시', $('#vCompare').innerHTML.includes('분리'));
   $('#vCsvRuns').click();
   $('#vCsvTrials').click();
@@ -361,7 +383,9 @@ globalThis.__scope = (async () => {
   ok('뷰어: 측정 CSV · 시행 CSV · 통합 보고서 생성', dlV.length === 3 && dlV[0].name.endsWith('.csv') && dlV[1].name.endsWith('.csv') && dlV[2].name.endsWith('.html'));
   const rRows = H.parseCsv(await dlV[0].blob.text());
   const tRows = H.parseCsv(await dlV[1].blob.text());
-  ok('측정 CSV 행 수 · 칸 수 일관성', rRows.length >= 7 && rRows.every(r => r.length === rRows[0].length));
+  const repAllTxt = await dlV[2].blob.text();
+  ok('측정 CSV 행 수 · 칸 수 · 연습건너뜀 열 일관성', rRows.length >= 8 && rRows.every(r => r.length === rRows[0].length) && rRows[0][rRows[0].length - 1] === '연습건너뜀' && rRows.some(r => r[r.length - 1] === '1') && rRows.some(r => r[r.length - 1] === '0'));
+  ok('전문가 통합 보고서에 연습 생략 표시 포함', repAllTxt.includes('연습 생략'));
   ok('시행 CSV 행 수 · 칸 수 일관성', tRows.length > 80 && tRows.every(r => r.length === tRows[0].length));
 
   // 같은 회기의 더 진행된 파일 교체(viewAdd)
